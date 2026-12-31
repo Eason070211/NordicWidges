@@ -316,4 +316,4 @@ The GitHub Actions workflow `.github/workflows/windows-release.yml` uses the exi
 Visual Studio 2022 `windows-x64` preset, builds the Release executable, runs
 `NordicLogicTests.exe`, and uploads `NordicWidgets.exe` as a workflow artifact for
 pull requests and branch builds. A version tag such as `v1.2.0` creates a GitHub Release
-with the executable attached. The binary is not committed to the source tree.
+with the executable attached. The binary and its SHA-256 checksum are published as workflow artifacts and GitHub Release assets; neither is committed to the source tree.

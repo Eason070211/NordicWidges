@@ -9,12 +9,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-windows-x64:
     name: Build and test (Windows x64)
     runs-on: windows-latest
+    permissions:
+      contents: read
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -39,7 +41,7 @@ jobs:
             throw "NordicLogicTests.exe failed with exit code $LASTEXITCODE."
           }
 
-      - name: Stage standalone executable
+      - name: Stage standalone executable and checksum
         shell: pwsh
         run: |
           $exe = Join-Path $env:GITHUB_WORKSPACE "build-release\Release\NordicWidgets.exe"
@@ -50,20 +52,37 @@ jobs:
           }
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Copy-Item $exe "release\NordicWidgets.exe" -Force
+          $hash = (Get-FileHash "release\NordicWidgets.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  NordicWidgets.exe" | Set-Content -Encoding ascii "release\NordicWidgets.exe.sha256"
 
       - name: Upload Windows x64 executable
         uses: actions/upload-artifact@v4
         with:
           name: NordicWidgets-windows-x64
-          path: release/NordicWidgets.exe
+          path: |
+            release/NordicWidgets.exe
+            release/NordicWidgets.exe.sha256
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release asset for version tags
-        if: startsWith(github.ref, 'refs/tags/')
+  publish-release:
+    name: Publish Windows executable to GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build-windows-x64
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: NordicWidgets-windows-x64
+          path: release
+
+      - name: Publish executable assets
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = $env:GITHUB_REF_NAME
-          gh release create $tag "release/NordicWidgets.exe#Nordic Widgets Windows x64" --title "Nordic Widgets $tag" --generate-notes --verify-tag
+          gh release create $tag "release/NordicWidgets.exe#Nordic Widgets Windows x64" "release/NordicWidgets.exe.sha256#SHA-256 checksum" --title "Nordic Widgets $tag" --generate-notes --verify-tag
