@@ -246,6 +246,8 @@ Pass notes: single process; no worker threads; idle CPU ≈ timer-tick only.
 
 ## 6. Desktop command workflow (1.2.0)
 
+The Windows CI job is pinned to the `windows-2022` runner to match the Visual Studio 17 2022 generator in `CMakePresets.json`.
+
 Run these checks on Windows 10/11; source-side logic tests cannot validate tray menus,
 Explorer visibility or ShellExecute behaviour.
 

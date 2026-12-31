@@ -707,6 +707,13 @@ bool WidgetHost::AllWidgetsLocked() const {
 
 void WidgetHost::SetAllWidgetsVisible(bool visible) {
     if (widgetsVisible_ == visible) return;
+
+    // The To-do / Memo editor is a separate top-level popup owned by the host. Commit
+    // the active edit before hiding desktop widgets so no orphan editor remains visible.
+    if (!visible && InlineEditor::IsOpen()) {
+        InlineEditor::Close(true);
+    }
+
     widgetsVisible_ = visible;
     for (auto& up : instances_) {
         if (!up || !up->hwnd || !::IsWindow(up->hwnd)) continue;

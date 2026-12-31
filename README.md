@@ -312,7 +312,7 @@ application launch starts with widgets visible.
 
 ### Windows x64 Release asset
 
-The GitHub Actions workflow `.github/workflows/windows-release.yml` uses the existing
+The GitHub Actions workflow `.github/workflows/windows-release.yml` runs on the Windows Server 2022 GitHub-hosted runner and uses the existing
 Visual Studio 2022 `windows-x64` preset, builds the Release executable, runs
 `NordicLogicTests.exe`, and uploads `NordicWidgets.exe` as a workflow artifact for
 pull requests and branch builds. A version tag such as `v1.2.0` creates a GitHub Release
