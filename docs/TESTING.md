@@ -239,7 +239,8 @@ Pass notes: single process; no worker threads; idle CPU ≈ timer-tick only.
 | | Windows 10 / 11, 1.1.3 MinGW exe | _to be filled_ | Editing an existing task / adding a task must show full text, fully selected, no click needed before typing |
 | 2026-12-31 | Linux, MinGW-w64 GCC 10 cross-compile 1.1.4 | Build OK, 0 warnings; unit tests 450664 / 0; 0 `call __cxa_pure_virtual` | `FinishDrag` uses `FindFreePixelPosition` / `IsPixelRectFree` with grid lines + obstacle edges; offsets persisted in `position.offsetX/offsetY` |
 | | Windows 10 / 11, 1.1.4 MinGW exe | _to be filled_ | Drag 3×3 To-do next to a desktop icon (including free-positioned icons): it must sit flush with no gap and no overlap; a 3×3 empty gap between icons must accept it; in open space grid snap unchanged |
-| | Windows 10 / 11, MSVC Release | _to be filled_ | |
+| 2026-12-31 | GitHub Actions, Windows Server 2022 / MSVC 19.44 / x64 Release 1.2.0 | Build OK; logic tests 450664 / 0; artifact uploaded | `windows-2022`, Visual Studio 2022, static CRT. Runtime interaction checks on a physical Windows desktop remain open |
+
 
 
 ---

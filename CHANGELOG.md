@@ -13,6 +13,7 @@
 - Widget windows are created hidden and shown only after renderer initialization.
 - Hiding all widgets commits and closes any active To-do / Memo inline editor so the editor popup cannot remain floating above the hidden desktop widgets.
 - The Windows build job is pinned to the `windows-2022` runner to match the project's Visual Studio 2022 generator.
+- Replaced two deprecated `wcsncpy` calls in the Manager list population with bounded `std::wmemcpy` and explicit termination to keep the MSVC build warning-free.
 - Added a Windows x64 GitHub Actions workflow to build the Visual Studio 2022 Release
   executable, run host-side logic tests, upload the executable as a workflow artifact,
   and attach it to GitHub Releases on version tags.
