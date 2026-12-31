@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "settings": {
+    "avoidDesktopIcons": true,
+    "reservedAreas": []
+  },
+  "widgets": [
+    {
+      "id": "{8F1C2A54-6B7D-4E90-A1B2-3C4D5E6F7A8B}",
+      "type": "Clock",
+      "monitor": "\\\\.\\DISPLAY1",
+      "position": { "col": 23, "row": 0 },
+      "size": { "cols": 2, "rows": 2, "pixelWidth": 150, "pixelHeight": 150 },
+      "dpi": 96,
+      "locked": false,
+      "enabled": true,
+      "state": { "showSeconds": false }
+    },
+    {
+      "id": "{1A2B3C4D-5E6F-4071-8293-A4B5C6D7E8F9}",
+      "type": "Calendar",
+      "monitor": "\\\\.\\DISPLAY1",
+      "position": { "col": 20, "row": 0 },
+      "size": { "cols": 3, "rows": 2, "pixelWidth": 225, "pixelHeight": 150 },
+      "dpi": 96,
+      "locked": false,
+      "enabled": true,
+      "state": {}
+    },
+    {
+      "id": "{5D6E7F80-91A2-4B3C-8D4E-5F60718293A4}",
+      "type": "Todo",
+      "monitor": "\\\\.\\DISPLAY1",
+      "position": { "col": 20, "row": 2 },
+      "size": { "cols": 3, "rows": 3, "pixelWidth": 225, "pixelHeight": 225 },
+      "dpi": 96,
+      "locked": false,
+      "enabled": true,
+      "state": {
+        "tasks": [
+          { "id": "t1", "text": "Review pull request", "completed": false },
+          { "id": "t2", "text": "Buy coffee beans", "completed": true }
+        ]
+      }
+    },
+    {
+      "id": "{9A8B7C6D-5E4F-4321-9876-0A1B2C3D4E5F}",
+      "type": "Memo",
+      "monitor": "\\\\.\\DISPLAY1",
+      "position": { "col": 20, "row": 5 },
+      "size": { "cols": 3, "rows": 2, "pixelWidth": 225, "pixelHeight": 150 },
+      "dpi": 96,
+      "locked": false,
+      "enabled": true,
+      "state": { "text": "Plain-text memo.\r\nMultiple lines are preserved." }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 20, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "windows-x64",
+      "displayName": "Windows x64 - Visual Studio 2022 (static CRT)",
+      "generator": "Visual Studio 17 2022",
+      "architecture": { "value": "x64", "strategy": "set" },
+      "binaryDir": "${sourceDir}/build-release",
+      "cacheVariables": {
+        "NW_STATIC_CRT": "ON",
+        "NW_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "linux-mingw-verify",
+      "displayName": "Linux cross-compile verification - MinGW-w64 GCC",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build-mingw",
+      "toolchainFile": "${sourceDir}/scripts/toolchains/mingw-w64-linux.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "NW_MINGW_PREFIX": "/usr",
+        "NW_BUILD_TESTS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "release", "configurePreset": "windows-x64", "configuration": "Release" },
+    { "name": "debug", "configurePreset": "windows-x64", "configuration": "Debug" },
+    { "name": "mingw-verify", "configurePreset": "linux-mingw-verify" }
+  ]
+}
