@@ -1,4 +1,4 @@
-# Nordic Widgets 1.1.1 — Architecture
+# Nordic Widgets 1.2.0 — Architecture
 
 Single native Windows executable (C++20 / Win32 / GDI). No Python, Node, Electron,
 WebView, Qt or any third-party runtime. This document describes the 1.1.0 architecture;
@@ -300,3 +300,41 @@ repaints only when text changes; InlineEditor is a normal Win32 window painted b
   Z index within the parent, `above DefView` / `BELOW DefView`, and screen rect.
   Logged at startup, after Explorer restart, and every layer acquisition failure path.
 - OLE drop rejection (`IDropTarget` → `DROPEFFECT_NONE` everywhere) is unchanged.
+
+
+---
+
+## 5. Desktop command workflow (1.2.0)
+
+The system tray exposes desktop-wide operations without expanding the Manager window.
+
+- **Desktop**: Hide/Show All, Lock/Unlock All, Reset Default Layout and Rescan Desktop
+  Icons.
+- **Tools**: Open Data Folder and Open Log File.
+
+### Visibility state
+
+`widgetsVisible_` is an in-memory session state. It is independent of
+`WidgetConfig::enabled`, which represents a persisted disabled widget instance.
+
+Widget HWNDs are created without `WS_VISIBLE`. After the widget renderer initializes
+and its OLE drop target is registered, the host shows the window only when the session
+visibility flag is true. This avoids an initial partially rendered frame and lets Explorer
+recreation respect Hide All. A fresh process starts with widgets visible.
+
+Hide All does not save configuration, change enabled flags, alter lock state or touch
+To-do / Memo data.
+
+### Bulk locking
+
+`SetAllWidgetsLocked` updates only each instance's existing `locked` flag. It saves once
+if at least one value changes, then refreshes the Manager list. Locking affects movement
+only; all widget-specific controls remain usable.
+
+### Release pipeline
+
+The Windows workflow uses the repository's `windows-x64` CMake configure preset (Visual
+Studio 2022, static CRT, logic tests enabled). It builds Release, runs
+`NordicLogicTests.exe`, uploads `NordicWidgets.exe` as a workflow artifact, and attaches
+the executable to a GitHub Release when a version tag is pushed. The executable is not
+committed to the source tree.

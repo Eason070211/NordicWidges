@@ -33,7 +33,7 @@
 namespace nw {
 
 inline constexpr wchar_t kAppDisplayName[] = L"Nordic Widgets";
-inline constexpr wchar_t kAppVersion[] = L"1.1.4";
+inline constexpr wchar_t kAppVersion[] = L"1.2.0";
 
 // Window class names
 inline constexpr wchar_t kHostWindowClass[] = L"NordicWidgets.Host";

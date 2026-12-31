@@ -50,6 +50,10 @@ public:
     bool AddWidget(const std::wstring& type);
     bool RemoveWidget(size_t index);
     bool ToggleLock(size_t index);
+    void SetAllWidgetsLocked(bool locked);
+    bool AllWidgetsLocked() const;
+    void SetAllWidgetsVisible(bool visible);
+    bool WidgetsVisible() const { return widgetsVisible_; }
     void ResetDefaultLayout();
     void ShowManager();
     void RefreshManager();
@@ -168,6 +172,7 @@ private:
     int shellRetryCount_ = 0;
     bool started_ = false;
     bool quitting_ = false;
+    bool widgetsVisible_ = true;  // session-only; fresh launch starts visible
 
     // Desktop icon occupancy
     std::vector<RECT> iconRects_;

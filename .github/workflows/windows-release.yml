@@ -1,0 +1,69 @@
+name: Windows x64 build and release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-x64:
+    name: Build and test (Windows x64)
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure Visual Studio 2022 x64
+        run: cmake --preset windows-x64
+
+      - name: Build Release executable and logic tests
+        run: cmake --build --preset release --parallel
+
+      - name: Run logic tests
+        shell: pwsh
+        run: |
+          $testExe = Join-Path $env:GITHUB_WORKSPACE "build-release\Release\NordicLogicTests.exe"
+          if (-not (Test-Path $testExe)) {
+            Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter NordicLogicTests.exe -Recurse |
+              Select-Object -ExpandProperty FullName
+            throw "NordicLogicTests.exe was not produced by the configured build."
+          }
+          & $testExe
+          if ($LASTEXITCODE -ne 0) {
+            throw "NordicLogicTests.exe failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Stage standalone executable
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE "build-release\Release\NordicWidgets.exe"
+          if (-not (Test-Path $exe)) {
+            Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter NordicWidgets.exe -Recurse |
+              Select-Object -ExpandProperty FullName
+            throw "NordicWidgets.exe was not produced by the Release build."
+          }
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          Copy-Item $exe "release\NordicWidgets.exe" -Force
+
+      - name: Upload Windows x64 executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: NordicWidgets-windows-x64
+          path: release/NordicWidgets.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release asset for version tags
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          gh release create $tag "release/NordicWidgets.exe#Nordic Widgets Windows x64" --title "Nordic Widgets $tag" --generate-notes --verify-tag

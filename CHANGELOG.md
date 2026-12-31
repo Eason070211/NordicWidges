@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.0 — desktop workflow commands and Windows release pipeline
+
+- Added tray **Desktop** commands: Hide/Show All Widgets, Lock/Unlock All Widgets,
+  Reset Default Layout and Rescan Desktop Icons.
+- Added tray **Tools** commands: Open Data Folder and Open Log File.
+- Added bulk visibility and locking operations to WidgetHost. Bulk locking saves only
+  when a widget's lock state actually changes.
+- Hide All is session-only: it does not modify persisted enabled flags, positions, lock
+  state, To-do data or Memo text. A fresh launch starts visible; Explorer recreation
+  honours the active session visibility state.
+- Widget windows are created hidden and shown only after renderer initialization.
+- Added a Windows x64 GitHub Actions workflow to build the Visual Studio 2022 Release
+  executable, run host-side logic tests, upload the executable as a workflow artifact,
+  and attach it to GitHub Releases on version tags.
+- Updated project and executable resource version to 1.2.0.
+- No local Windows build is claimed; the hosted workflow must provide the Windows result.
+
+
 ## 1.1.4 — fix: widgets can sit flush against desktop icons (pixel-accurate drag placement)
 
 - Reported: an ordinary desktop icon could be dragged next to a widget, but dragging a

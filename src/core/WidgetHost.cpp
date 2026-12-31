@@ -291,12 +291,12 @@ bool WidgetHost::CreateWindowForInstance(WidgetInstance& inst) {
         // Child of the desktop layer. Map the screen position into the parent's client area.
         POINT pt{screenX, screenY};
         ::MapWindowPoints(HWND_DESKTOP, parent, &pt, 1);
-        hwnd = ::CreateWindowExW(0, kWidgetWindowClass, L"", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
+        hwnd = ::CreateWindowExW(0, kWidgetWindowClass, L"", WS_CHILD | WS_CLIPSIBLINGS,
                                  pt.x, pt.y, inst.pxW, inst.pxH, parent, nullptr, hInst_, &inst);
     } else {
         // Fallback: bottom-most, non-activating tool window (never always-on-top).
         hwnd = ::CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, kWidgetWindowClass, L"",
-                                 WS_POPUP | WS_VISIBLE, screenX, screenY, inst.pxW, inst.pxH, nullptr,
+                                 WS_POPUP, screenX, screenY, inst.pxW, inst.pxH, nullptr,
                                  nullptr, hInst_, &inst);
     }
     if (!hwnd) return false;
@@ -326,6 +326,13 @@ bool WidgetHost::CreateWindowForInstance(WidgetInstance& inst) {
     // Register the drop target. Widgets refuse every OLE drop (see IDropTarget below).
     if (SUCCEEDED(::RegisterDragDrop(hwnd, static_cast<IDropTarget*>(this)))) {
         inst.dropRegistered = true;
+    }
+
+    // Create hidden first; show only after renderer initialization. Explorer-driven HWND
+    // recreation therefore honours the session-wide Hide All state without persisting it.
+    if (widgetsVisible_) {
+        ::ShowWindow(hwnd, SW_SHOWNA);
+        ::InvalidateRect(hwnd, nullptr, FALSE);
     }
     return true;
 }
@@ -675,6 +682,46 @@ bool WidgetHost::ToggleLock(size_t index) {
     return true;
 }
 
+void WidgetHost::SetAllWidgetsLocked(bool locked) {
+    bool changed = false;
+    for (auto& up : instances_) {
+        if (!up) continue;
+        if (up->cfg.locked != locked) {
+            up->cfg.locked = locked;
+            changed = true;
+        }
+    }
+    if (!changed) return;
+    SaveConfiguration();
+    RefreshManager();
+    Log(locked ? L"All widgets locked" : L"All widgets unlocked");
+}
+
+bool WidgetHost::AllWidgetsLocked() const {
+    return !instances_.empty() &&
+           std::all_of(instances_.begin(), instances_.end(),
+                       [](const std::unique_ptr<WidgetInstance>& inst) {
+                           return inst && inst->cfg.locked;
+                       });
+}
+
+void WidgetHost::SetAllWidgetsVisible(bool visible) {
+    if (widgetsVisible_ == visible) return;
+    widgetsVisible_ = visible;
+    for (auto& up : instances_) {
+        if (!up || !up->hwnd || !::IsWindow(up->hwnd)) continue;
+        if (visible) {
+            ::ShowWindow(up->hwnd, SW_SHOWNA);
+            ::InvalidateRect(up->hwnd, nullptr, FALSE);
+        } else {
+            ::ShowWindow(up->hwnd, SW_HIDE);
+        }
+    }
+    // Visibility is session-only: never modify enabled flags, positions, lock state or
+    // widget-private To-do / Memo data.
+    Log(visible ? L"All widgets shown" : L"All widgets hidden (session only)");
+}
+
 bool WidgetHost::WidgetHasUserData(size_t index) const {
     if (index >= instances_.size()) return false;
     const WidgetInstance* inst = instances_[index].get();
@@ -768,11 +815,58 @@ void WidgetHost::HandleTrayCommand(int commandId) {
         if (index < types.size()) AddWidget(types[index].type);
         return;
     }
+
     switch (commandId) {
-        case IDM_TRAY_OPEN_MANAGER: ShowManager(); break;
-        case IDM_TRAY_RESCAN_ICONS: RefreshDesktopIcons(true); break;
-        case IDM_TRAY_QUIT: RequestQuit(); break;
-        default: break;
+        case IDM_TRAY_OPEN_MANAGER:
+            ShowManager();
+            break;
+        case IDM_TRAY_TOGGLE_VISIBILITY:
+            SetAllWidgetsVisible(!widgetsVisible_);
+            break;
+        case IDM_TRAY_TOGGLE_LOCKS:
+            SetAllWidgetsLocked(!AllWidgetsLocked());
+            break;
+        case IDM_TRAY_RESET_LAYOUT:
+            ResetDefaultLayout();
+            break;
+        case IDM_TRAY_RESCAN_ICONS:
+            RefreshDesktopIcons(true);
+            break;
+        case IDM_TRAY_OPEN_DATA_FOLDER: {
+            EnsureConfigDirectory();
+            const std::wstring path = ConfigDirectory();
+            if (!path.empty()) {
+                const HINSTANCE result = ::ShellExecuteW(nullptr, L"open", path.c_str(),
+                                                         nullptr, nullptr, SW_SHOWNORMAL);
+                if (reinterpret_cast<INT_PTR>(result) <= 32) {
+                    Log(L"Failed to open the Nordic Widgets data folder");
+                    ::MessageBoxW(hostHwnd_, L"Could not open the Nordic Widgets data folder.",
+                                  L"Nordic Widgets", MB_OK | MB_ICONWARNING);
+                }
+            }
+            break;
+        }
+        case IDM_TRAY_OPEN_LOG_FILE: {
+            const std::wstring path = LogFilePath();
+            if (!path.empty() && ::GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES) {
+                const HINSTANCE result = ::ShellExecuteW(nullptr, L"open", path.c_str(),
+                                                         nullptr, nullptr, SW_SHOWNORMAL);
+                if (reinterpret_cast<INT_PTR>(result) <= 32) {
+                    Log(L"Failed to open the Nordic Widgets log file");
+                    ::MessageBoxW(hostHwnd_, L"Could not open the log file.",
+                                  L"Nordic Widgets", MB_OK | MB_ICONWARNING);
+                }
+            } else {
+                ::MessageBoxW(hostHwnd_, L"The log file does not exist yet.",
+                              L"Nordic Widgets", MB_OK | MB_ICONINFORMATION);
+            }
+            break;
+        }
+        case IDM_TRAY_QUIT:
+            RequestQuit();
+            break;
+        default:
+            break;
     }
 }
 
@@ -937,7 +1031,28 @@ void WidgetHost::ShowTrayMenu(int screenX, int screenY) {
         }
         ::AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(addMenu), L"Add Widget");
     }
-    ::AppendMenuW(menu, MF_STRING, IDM_TRAY_RESCAN_ICONS, L"Rescan desktop icons");
+    HMENU desktopMenu = ::CreatePopupMenu();
+    if (desktopMenu) {
+        const UINT widgetFlags = instances_.empty() ? MF_GRAYED : MF_STRING;
+        ::AppendMenuW(desktopMenu, widgetFlags, IDM_TRAY_TOGGLE_VISIBILITY,
+                      widgetsVisible_ ? L"Hide All Widgets" : L"Show All Widgets");
+        ::AppendMenuW(desktopMenu, widgetFlags, IDM_TRAY_TOGGLE_LOCKS,
+                      AllWidgetsLocked() ? L"Unlock All Widgets" : L"Lock All Widgets");
+        ::AppendMenuW(desktopMenu, MF_SEPARATOR, 0, nullptr);
+        ::AppendMenuW(desktopMenu, widgetFlags, IDM_TRAY_RESET_LAYOUT,
+                      L"Reset Default Layout");
+        ::AppendMenuW(desktopMenu, MF_STRING, IDM_TRAY_RESCAN_ICONS,
+                      L"Rescan Desktop Icons");
+        ::AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(desktopMenu), L"Desktop");
+    }
+
+    HMENU toolsMenu = ::CreatePopupMenu();
+    if (toolsMenu) {
+        ::AppendMenuW(toolsMenu, MF_STRING, IDM_TRAY_OPEN_DATA_FOLDER, L"Open Data Folder");
+        ::AppendMenuW(toolsMenu, MF_STRING, IDM_TRAY_OPEN_LOG_FILE, L"Open Log File");
+        ::AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(toolsMenu), L"Tools");
+    }
+
     ::AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     ::AppendMenuW(menu, MF_STRING, IDM_TRAY_QUIT, L"Quit Nordic Widgets");
 

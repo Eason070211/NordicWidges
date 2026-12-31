@@ -1,4 +1,4 @@
-# Testing, acceptance checklist and performance measurement — 1.1.4
+# Testing, acceptance checklist and performance measurement — 1.2.0
 
 > **Environment status.** Authored and cross-compiled on Linux: MinGW-w64 GCC 10 →
 > `NordicWidgets.exe` (PE32+ x86-64), zero warnings; host-side logic tests `450664
@@ -240,3 +240,32 @@ Pass notes: single process; no worker threads; idle CPU ≈ timer-tick only.
 | 2026-12-31 | Linux, MinGW-w64 GCC 10 cross-compile 1.1.4 | Build OK, 0 warnings; unit tests 450664 / 0; 0 `call __cxa_pure_virtual` | `FinishDrag` uses `FindFreePixelPosition` / `IsPixelRectFree` with grid lines + obstacle edges; offsets persisted in `position.offsetX/offsetY` |
 | | Windows 10 / 11, 1.1.4 MinGW exe | _to be filled_ | Drag 3×3 To-do next to a desktop icon (including free-positioned icons): it must sit flush with no gap and no overlap; a 3×3 empty gap between icons must accept it; in open space grid snap unchanged |
 | | Windows 10 / 11, MSVC Release | _to be filled_ | |
+
+
+---
+
+## 6. Desktop command workflow (1.2.0)
+
+Run these checks on Windows 10/11; source-side logic tests cannot validate tray menus,
+Explorer visibility or ShellExecute behaviour.
+
+- [ ] Tray menu shows Open Manager, Add Widget, Desktop, Tools and Quit.
+- [ ] Desktop → Hide All Widgets hides every widget while leaving the tray/Manager usable.
+- [ ] Add another widget while hidden; the new widget remains hidden.
+- [ ] Desktop → Show All restores widgets at their saved positions.
+- [ ] Hide all, restart Explorer, wait for desktop-layer recreation: widgets remain hidden;
+      Show All restores them.
+- [ ] Quit while hidden and relaunch: widgets start visible.
+- [ ] Lock All prevents movement while To-do controls and Memo editing remain interactive.
+- [ ] Unlock All restores movement.
+- [ ] Repeating bulk lock/unlock is safe and does not write unchanged configuration.
+- [ ] Reset Default Layout changes positions only; task and memo contents remain unchanged.
+- [ ] Rescan Desktop Icons runs once; no idle polling is introduced.
+- [ ] Open Data Folder opens `%LOCALAPPDATA%\\NordicWidgets`.
+- [ ] Open Log File opens the current log; a missing log produces a non-fatal message.
+- [ ] Repeatedly open/close nested tray menus; check for leaks or stuck menus.
+- [ ] Windows workflow configures the `windows-x64` preset and builds Release.
+- [ ] Workflow runs `NordicLogicTests.exe` and fails on non-zero exit status.
+- [ ] Pull request workflow uploads `NordicWidgets.exe` as a downloadable workflow artifact.
+- [ ] A version tag creates a GitHub Release with the executable attached.
+- [ ] The executable is not committed into the source tree.
