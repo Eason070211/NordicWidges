@@ -1,4 +1,4 @@
-# Nordic Desktop Widgets 1.1.4
+# Nordic Desktop Widgets 1.2.0
 
 A quiet collection of native Windows desktop objects: **Clock**, **Calendar**, interactive
 **To-do List** and plain-text **Memo**, managed by a small Manager window and a tray icon.
@@ -284,3 +284,36 @@ unparseable config).
 6. Wheel input relies on Windows 10+ "scroll inactive windows when hovering" being enabled.
 7. Weather is intentionally not implemented; only the registry extension point exists.
 8. No bundled font; Manrope must already be installed for it to be used.
+
+
+---
+
+## 10. Desktop commands and Windows Release builds (1.2.0)
+
+The notification-area menu now includes two compact submenus:
+
+### Desktop
+- **Hide All Widgets / Show All Widgets** temporarily hides or restores every widget
+  window. Visibility is session-only and never changes persisted `enabled` flags,
+  positions, lock state, To-do tasks or Memo text.
+- **Lock All Widgets / Unlock All Widgets** changes the position lock for every widget.
+  Widget controls remain interactive while locked.
+- **Reset Default Layout** reuses the existing collision-aware layout operation and
+  preserves all widget content.
+- **Rescan Desktop Icons** runs the existing one-shot UI Automation scan.
+
+### Tools
+- **Open Data Folder** opens `%LOCALAPPDATA%\\NordicWidgets`.
+- **Open Log File** opens `nordicwidgets.log` using the associated application.
+
+Widget windows are created hidden and shown only after initialization. If Explorer
+restarts while Hide All is active, recreated desktop child windows remain hidden. A fresh
+application launch starts with widgets visible.
+
+### Windows x64 Release asset
+
+The GitHub Actions workflow `.github/workflows/windows-release.yml` runs on the Windows Server 2022 GitHub-hosted runner and uses the existing
+Visual Studio 2022 `windows-x64` preset, builds the Release executable, runs
+`NordicLogicTests.exe`, and uploads `NordicWidgets.exe` as a workflow artifact for
+pull requests and branch builds. A version tag such as `v1.2.0` creates a GitHub Release
+with the executable attached. The binary and its SHA-256 checksum are published as workflow artifacts and GitHub Release assets; neither is committed to the source tree.
