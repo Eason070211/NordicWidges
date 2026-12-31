@@ -227,7 +227,7 @@ void ManagerWindow::RefreshList() {
             WidgetRegistry::Instance().Find(inst->cfg.type, info) ? info.displayName : inst->cfg.type;
         const size_t typeChars = std::min(typeLabel.size(), ARRAYSIZE(typeText) - 1);
         if (typeChars > 0) std::wmemcpy(typeText, typeLabel.data(), typeChars);
-        typeText[typeChars] = L'\\0';
+        typeText[typeChars] = L'\0';
 
         LVITEMW item{};
         item.mask = LVIF_TEXT | LVIF_PARAM;
